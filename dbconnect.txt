@@ -1,36 +1,52 @@
-Name: FarmPSQL1
-Hostname: dpg-d5cgngur433s739lp5n0-a
-PostgreSQL Version: 16
+Name: FarmPSQL
+Hostname: dpg-d98a6a7aqgkc73d9cp5g-a
+PostgreSQL Version: 18
 Region: Oregon (US West)
 Port: 5432
-Database: farm_8sfr_s89d_cyt7
-Username: farmpsql_user
-Password: 5GkFBQDL6ODdKpNIvwG53eFY49sEBibC
-Internal Database URL: postgresql://farmpsql_user:5GkFBQDL6ODdKpNIvwG53eFY49sEBibC@dpg-d5cgngur433s739lp5n0-a/farm_8sfr_s89d_cyt7
-External Database URL: postgresql://farmpsql_user:5GkFBQDL6ODdKpNIvwG53eFY49sEBibC@dpg-d5cgngur433s739lp5n0-a.oregon-postgres.render.com/farm_8sfr_s89d_cyt7
-PSQL Command: PGPASSWORD=5GkFBQDL6ODdKpNIvwG53eFY49sEBibC psql -h dpg-d5cgngur433s739lp5n0-a.oregon-postgres.render.com -U farmpsql_user farm_8sfr_s89d_cyt7
+Database: farmpsql_frws
+Username: farmpsql_frws_user
+Password: TsZtQ5xuIoIrpXonehc6sjmv7Ptgcv1N
+Internal Database URL: postgresql://farmpsql_frws_user:TsZtQ5xuIoIrpXonehc6sjmv7Ptgcv1N@dpg-d98a6a7aqgkc73d9cp5g-a/farmpsql_frws
+External Database URL: postgresql://farmpsql_frws_user:TsZtQ5xuIoIrpXonehc6sjmv7Ptgcv1N@dpg-d98a6a7aqgkc73d9cp5g-a.oregon-postgres.render.com/farmpsql_frws
+PSQL Command: PGPASSWORD=TsZtQ5xuIoIrpXonehc6sjmv7Ptgcv1N psql -h dpg-d98a6a7aqgkc73d9cp5g-a.oregon-postgres.render.com -U farmpsql_frws_user farmpsql_frws
  
 For pgadmin connection
 Name: farm1
-HostName: dpg-d5cgngur433s739lp5n0-a.oregon-postgres.render.com
-Maintenance database: farm_8sfr_s89d_cyt7
-Username: farmpsql_user
+HostName: dpg-d98a6a7aqgkc73d9cp5g-a.oregon-postgres.render.com
+Maintenance database: farmpsql_frws
+Username: farmpsql_frws_user
 
 Through CLI:
-Restore/load
-PGPASSWORD=5GkFBQDL6ODdKpNIvwG53eFY49sEBibC \
-pg_restore -h dpg-d5cgngur433s739lp5n0-a.oregon-postgres.render.com \
--U farmpsql_user \
--d farm_8sfr_s89d_cyt7 \
---format=tar \
---verbose \
-clifarmBackup03Jan2026db.sql
-
+#######################################
 Backup:
-PGPASSWORD=5GkFBQDL6ODdKpNIvwG53eFY49sEBibC \
-pg_dump -h dpg-d5cgngur433s739lp5n0-a.oregon-postgres.render.com \
--U farmpsql_user \
--d farm_8sfr_s89d_cyt7 \
---format=tar \
---verbose \
---file=clifarmBackup03Jan2026db.sql
+#######################################
+# Variables:
+export PATH=/usr/pgsql-18/bin:$PATH
+export PGHOST=dpg-d98a6a7aqgkc73d9cp5g-a.oregon-postgres.render.com
+export PGPORT=5432
+export PGUSER=farmpsql_frws_user
+export PGDATABASE=farmpsql_frws
+export PGSSLMODE=require
+read -rsp 'DB password: ' PGPASSWORD && export PGPASSWORD && echo
+mkdir -p ~/farm-backups
+
+pg_dump --version    # must say 18.x
+
+# Backup
+pg_dump --format=custom --no-owner --no-privileges --verbose \
+        -f ~/farm-backups/farm_$(date +%Y%m%d_%H%M%S).dump
+
+# Verify the dump before trusting it
+BK=$(ls -t ~/farm-backups/*.dump | head -1)   # newest dump
+echo "$BK"; ls -lh "$BK"
+pg_restore -l "$BK" | grep 'TABLE DATA'
+
+#######################################
+Restore/load
+#######################################
+# Option A — exact state (recommended):
+psql -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
+pg_restore -d "$PGDATABASE" --no-owner --no-privileges --single-transaction --verbose "$BK"
+
+# Option B — without dropping the schema
+pg_restore -d "$PGDATABASE" --clean --if-exists --no-owner --no-privileges --single-transaction --verbose "$BK"
