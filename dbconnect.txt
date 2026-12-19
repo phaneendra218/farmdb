@@ -1,19 +1,22 @@
+cd /home/phaneendra/example/farm_updated && .venv/bin/python manage.py create-admin "farmadmin" 8142515278
+Admin farmadmin (8142515278) is ready.
+
 Name: FarmPSQL
-Hostname: dpg-d98a6a7aqgkc73d9cp5g-a
+Hostname: dpg-dcj2116k1f9s739r0a1g-a
 PostgreSQL Version: 18
 Region: Oregon (US West)
 Port: 5432
-Database: farmpsql_frws
+Database: farmpsql_frws_hb85
 Username: farmpsql_frws_user
-Password: TsZtQ5xuIoIrpXonehc6sjmv7Ptgcv1N
-Internal Database URL: postgresql://farmpsql_frws_user:TsZtQ5xuIoIrpXonehc6sjmv7Ptgcv1N@dpg-d98a6a7aqgkc73d9cp5g-a/farmpsql_frws
-External Database URL: postgresql://farmpsql_frws_user:TsZtQ5xuIoIrpXonehc6sjmv7Ptgcv1N@dpg-d98a6a7aqgkc73d9cp5g-a.oregon-postgres.render.com/farmpsql_frws
-PSQL Command: PGPASSWORD=TsZtQ5xuIoIrpXonehc6sjmv7Ptgcv1N psql -h dpg-d98a6a7aqgkc73d9cp5g-a.oregon-postgres.render.com -U farmpsql_frws_user farmpsql_frws
+Password: 4pGn1f3krvZEyCrKm6PS6kBAamvaMB5H
+Internal Database URL: postgresql://farmpsql_frws_user:4pGn1f3krvZEyCrKm6PS6kBAamvaMB5H@dpg-dcj2116k1f9s739r0a1g-a/farmpsql_frws_hb85
+External Database URL: postgresql://farmpsql_frws_user:4pGn1f3krvZEyCrKm6PS6kBAamvaMB5H@dpg-dcj2116k1f9s739r0a1g-a.oregon-postgres.render.com/farmpsql_frws_hb85
+PSQL Command: PGPASSWORD=4pGn1f3krvZEyCrKm6PS6kBAamvaMB5H psql -h dpg-dcj2116k1f9s739r0a1g-a.oregon-postgres.render.com -U farmpsql_frws_user farmpsql_frws_hb85
  
 For pgadmin connection
 Name: farm1
-HostName: dpg-d98a6a7aqgkc73d9cp5g-a.oregon-postgres.render.com
-Maintenance database: farmpsql_frws
+HostName: dpg-dcj2116k1f9s739r0a1g-a.oregon-postgres.render.com
+Maintenance database: farmpsql_frws_hb85
 Username: farmpsql_frws_user
 
 Through CLI:
@@ -22,12 +25,13 @@ Backup:
 #######################################
 # Variables:
 export PATH=/usr/pgsql-18/bin:$PATH
-export PGHOST=dpg-d98a6a7aqgkc73d9cp5g-a.oregon-postgres.render.com
+export PGHOST=dpg-dcj2116k1f9s739r0a1g-a.oregon-postgres.render.com
 export PGPORT=5432
 export PGUSER=farmpsql_frws_user
-export PGDATABASE=farmpsql_frws
+export PGDATABASE=farmpsql_frws_hb85
 export PGSSLMODE=require
-read -rsp 'DB password: ' PGPASSWORD && export PGPASSWORD && echo
+#read -rsp 'DB password: ' PGPASSWORD && export PGPASSWORD && echo
+read -s -p "Database password: " PGPASSWORD && export PGPASSWORD
 mkdir -p ~/farm-backups
 
 pg_dump --version    # must say 18.x
@@ -35,7 +39,7 @@ pg_dump --version    # must say 18.x
 # Backup
 pg_dump --format=custom --no-owner --no-privileges --verbose \
         -f ~/farm-backups/farm_$(date +%Y%m%d_%H%M%S).dump
-
+		
 # Verify the dump before trusting it
 BK=$(ls -t ~/farm-backups/*.dump | head -1)   # newest dump
 echo "$BK"; ls -lh "$BK"
@@ -50,3 +54,18 @@ pg_restore -d "$PGDATABASE" --no-owner --no-privileges --single-transaction --ve
 
 # Option B — without dropping the schema
 pg_restore -d "$PGDATABASE" --clean --if-exists --no-owner --no-privileges --single-transaction --verbose "$BK"
+
+#New_Backup:
+/usr/pgsql-18/bin/pg_dump "host=dpg-dcj2116k1f9s739r0a1g-a.oregon-postgres.render.com port=5432 dbname=farmpsql_frws_hb85 user=farmpsql_frws_user sslmode=require" --format=custom --no-owner --no-privileges --file=farm_full_$(date +%F).dump
+
+#New_Test:
+ls -lh farm_full_*.dump && /usr/pgsql-18/bin/pg_restore --list farm_full_$(date +%F).dump | head -20
+/usr/pgsql-18/bin/pg_restore --list farm_full_$(date +%F).dump | head -40
+
+#New_restore_command:
+/usr/pgsql-18/bin/pg_restore --dbname="host=dpg-dcj2116k1f9s739r0a1g-a.oregon-postgres.render.com port=5432 dbname=farmpsql_frws_hb85 user=farmpsql_frws_user sslmode=require" --no-owner --no-privileges --exit-on-error farm_full_2026-12-19.dump
+
+#New_restore_existing_db:
+/usr/pgsql-18/bin/pg_restore --dbname="host=dpg-dcj2116k1f9s739r0a1g-a.oregon-postgres.render.com port=5432 dbname=farmpsql_frws_hb85 user=farmpsql_frws_user sslmode=require" --clean --if-exists --no-owner --no-privileges farm_full_2026-12-19.dump
+
+
